@@ -1,19 +1,34 @@
-import { IsDateString, IsEmail, IsNotEmpty, IsString, Matches } from 'class-validator';
+import {
+  IsDateString,
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  Matches,
+} from 'class-validator';
+import { Trim, TrimLower } from '../../common/transforms.js';
 
 export class CreateEmployeeDto {
-  @IsString() @IsNotEmpty()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   matricule: string;
 
-  @IsString() @IsNotEmpty()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   nom: string;
 
-  @IsString() @IsNotEmpty()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   prenom: string;
 
+  @TrimLower()
   @IsEmail()
   email: string;
 
-  @IsString() @IsNotEmpty()
+  @Trim()
+  @Matches(/^\+?[0-9\s]{8,15}$/, { message: 'telephone invalide' })
   telephone: string;
 
   @IsDateString()

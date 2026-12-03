@@ -1,8 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEmployeeDto } from './dto/create-employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update-employee.dto.js';
-
 
 const include = { department: true, position: true };
 
@@ -10,7 +9,20 @@ const include = { department: true, position: true };
 export class EmployeesService {
   constructor(private prisma: PrismaService) {}
 
-  create(dto: CreateEmployeeDto) {
+  // MongoDB has no foreign keys: make sure the referenced documents exist.
+  private async assertRefs(departmentId?: string, positionId?: string) {
+    if (departmentId) {
+      const n = await this.prisma.department.count({ where: { id: departmentId } });
+      if (!n) throw new BadRequestException('Département introuvable');
+    }
+    if (positionId) {
+      const n = await this.prisma.position.count({ where: { id: positionId } });
+      if (!n) throw new BadRequestException('Poste introuvable');
+    }
+  }
+
+  async create(dto: CreateEmployeeDto) {
+    await this.assertRefs(dto.departmentId, dto.positionId);
     return this.prisma.employee.create({
       data: { ...dto, dateEmbauche: new Date(dto.dateEmbauche) },
       include,
@@ -25,7 +37,8 @@ export class EmployeesService {
     return this.prisma.employee.findUniqueOrThrow({ where: { id }, include });
   }
 
-  update(id: string, dto: UpdateEmployeeDto) {
+  async update(id: string, dto: UpdateEmployeeDto) {
+    await this.assertRefs(dto.departmentId, dto.positionId);
     const { dateEmbauche, ...rest } = dto;
     return this.prisma.employee.update({
       where: { id },
